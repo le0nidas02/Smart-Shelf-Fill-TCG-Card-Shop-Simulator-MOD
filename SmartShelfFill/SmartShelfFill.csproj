@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The mod itself (BepInEx plugin). Contains only the connection to the game (Game\, Logging\, Plugin.cs, runners).
+    The actual logic lives in ..\SmartShelfFill.Core and is compiled in as source code,
+    so users get a SINGLE DLL. Tests: ..\SmartShelfFill.Tests
+  -->
+  <PropertyGroup>
+    <!-- The game (Unity 6) is built against .NET Standard 2.1: Assembly-CSharp references "netstandard". -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>LeonP.tcgshop.SmartShelfFill</AssemblyName>
+    <RootNamespace>SmartShelfFill</RootNamespace>
+    <Product>Smart Shelf Fill</Product>
+    <Version>1.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+
+    <!-- Path to the game. Override with -p:GamePath="..." if Steam is installed elsewhere. -->
+    <GamePath Condition="'$(GamePath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\TCG Card Shop Simulator</GamePath>
+    <ManagedPath>$(GamePath)\Card Shop Simulator_Data\Managed</ManagedPath>
+    <BepInExCore>$(GamePath)\BepInEx\core</BepInExCore>
+
+    <!-- The build creates an installable ZIP in ..\dist (for mod managers and Nexus Mods).
+         Copy directly into the game only with: dotnet build -c Release -p:DeployToGame=true -->
+    <DeployToGame Condition="'$(DeployToGame)' == ''">false</DeployToGame>
+    <DistDir>$(MSBuildProjectDirectory)\..\dist</DistDir>
+    <PackageStaging>$(MSBuildProjectDirectory)\obj\package</PackageStaging>
+  </PropertyGroup>
+
+  <!-- Compile the logic from SmartShelfFill.Core in (without its bin/obj) -->
+  <ItemGroup>
+    <Compile Include="..\SmartShelfFill.Core\**\*.cs"
+             Exclude="..\SmartShelfFill.Core\bin\**;..\SmartShelfFill.Core\obj\**"
+             Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- BepInEx + HarmonyX -->
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BepInExCore)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <!-- Game -->
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(ManagedPath)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass">
+      <HintPath>$(ManagedPath)\Assembly-CSharp-firstpass.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <!-- Unity -->
+    <Reference Include="UnityEngine">
+      <HintPath>$(ManagedPath)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedPath)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(ManagedPath)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- ZIP for mod managers / Nexus: BepInEx\plugins\SmartShelfFill\<dll> relative to the game folder -->
+  <Target Name="PackageForModManager" AfterTargets="Build">
+    <RemoveDir Directories="$(PackageStaging)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PackageStaging)\BepInEx\plugins\SmartShelfFill" />
+    <MakeDir Directories="$(DistDir)" />
+    <ZipDirectory SourceDirectory="$(PackageStaging)" DestinationFile="$(DistDir)\SmartShelfFill-$(Version).zip" Overwrite="true" />
+    <Message Importance="high" Text="Package: $(DistDir)\SmartShelfFill-$(Version).zip" />
+  </Target>
+
+  <!-- Optional: copy the DLL directly into the game (only with -p:DeployToGame=true) -->
+  <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true' And Exists('$(GamePath)\BepInEx\plugins')">
+    <MakeDir Directories="$(GamePath)\BepInEx\plugins\SmartShelfFill" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GamePath)\BepInEx\plugins\SmartShelfFill" />
+    <Message Importance="high" Text="Smart Shelf Fill copied to $(GamePath)\BepInEx\plugins\SmartShelfFill" />
+  </Target>
+
+</Project>

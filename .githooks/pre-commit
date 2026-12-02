@@ -1,0 +1,93 @@
+#!/bin/sh
+# Repository hygiene check for a public repository.
+#
+# Runs automatically before every commit once enabled with:
+#     git config core.hooksPath .githooks
+# Runs over all tracked files in CI with:
+#     sh .githooks/pre-commit --all
+#
+# It blocks the commit when a file
+#   - is on the list of private or generated files,
+#   - contains a personal path, an e-mail address, a token or a private key,
+#   - contains a pattern from the optional, untracked file private-patterns.txt
+#     (one fixed string per line, e.g. the PC name; never commit that file),
+#   - contains an emoji in source code or documentation.
+
+set -u
+
+if [ "${1:-}" = "--all" ]; then
+    files=$(git ls-files)
+    mode="all tracked files"
+else
+    files=$(git diff --cached --name-only --diff-filter=ACMR)
+    mode="staged files"
+fi
+
+[ -z "$files" ] && exit 0
+
+failed=0
+report() {
+    echo "BLOCKED: $1"
+    failed=1
+}
+
+# 1. Files that must never be public.
+for f in $files; do
+    case "$f" in
+        CLAUDE.local.md|private-patterns.txt|TCG-Mod-Plan.md) report "$f is a private file" ;;
+        docs/SESSION-LOG.md|docs/NEXUS-PAGE.md|docs/REVIEW-v0.5.0.md|docs/IMPLEMENTATION.md) report "$f is a private file" ;;
+        logs/*|reference/*|dist/*|*/bin/*|*/obj/*|bin/*|obj/*) report "$f is generated or private" ;;
+        *.dll|*.pdb|*.zip|*.log|*.exe) report "$f is a binary, archive or log" ;;
+    esac
+done
+
+# Only text files are scanned below; this script itself contains the patterns.
+scan=$(printf '%s\n' $files | grep -v '^\.githooks/' | grep -v '^\.github/workflows/')
+[ -z "$scan" ] && { [ $failed -eq 0 ] && exit 0 || exit 1; }
+
+check() { # $1 = description, rest = git grep options
+    desc=$1; shift
+    hits=$(printf '%s\n' $scan | xargs git grep --cached -n -I "$@" -- 2>/dev/null)
+    if [ -n "$hits" ]; then
+        report "$desc"
+        echo "$hits" | head -n 20
+    fi
+}
+
+# 2. Personal data and secrets.
+check "personal Windows path"  -i -E '[A-Za-z]:[\\/]+Users[\\/]+'
+check "AppData path"           -i -F 'AppData'
+check "e-mail address"         -E '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+check "access token"           -E '(ghp_|gho_|github_pat_|xox[bp]-)[A-Za-z0-9_]{16,}|sk-[A-Za-z0-9]{32,}'
+check "private key"            -F 'PRIVATE KEY-----'
+
+# 3. Private fixed strings kept outside the repository.
+if [ -f private-patterns.txt ]; then
+    patterns=$(grep -v '^[[:space:]]*$' private-patterns.txt | grep -v '^#')
+    if [ -n "$patterns" ]; then
+        printf '%s\n' "$patterns" > .git/private-patterns.tmp 2>/dev/null || true
+        [ -f .git/private-patterns.tmp ] && check "pattern from private-patterns.txt" -i -F -f .git/private-patterns.tmp
+        rm -f .git/private-patterns.tmp
+    fi
+fi
+
+# 4. No emojis in code or documentation (pictographs, dingbats, misc. symbols).
+code=$(printf '%s\n' $scan | grep -E '\.(cs|md|csproj|cmd|py|yml|yaml)$')
+if [ -n "$code" ]; then
+    # Byte patterns of the UTF-8 encodings (works without PCRE and in any locale):
+    # F0 9F xx xx = U+1F000-1FFFF (pictographs), E2 98-9E = U+2600-27BF (symbols, dingbats),
+    # E2 AC-AF = U+2B00-2BFF (arrows and stars), EF B8 8F = U+FE0F (emoji presentation selector).
+    emoji=$(printf '\360\237|\342[\230-\236]|\342[\254-\257]|\357\270\217')
+    hits=$(printf '%s\n' $code | LC_ALL=C xargs git grep --cached -n -I -E "$emoji" -- 2>/dev/null)
+    if [ -n "$hits" ]; then
+        report "emoji found"
+        echo "$hits" | head -n 20
+    fi
+fi
+
+if [ $failed -ne 0 ]; then
+    echo
+    echo "Hygiene check failed ($mode). Fix the files above, then commit again."
+    exit 1
+fi
+exit 0

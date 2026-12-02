@@ -1,0 +1,22 @@
+# Normalise line endings in the repository.
+* text=auto
+
+# Shell scripts must keep LF, or sh fails on Windows checkouts.
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+
+# Windows batch files need CRLF.
+*.cmd text eol=crlf
+
+*.cs text diff=csharp
+*.csproj text
+*.slnx text
+*.md text
+*.py text
+
+# Binaries
+*.jpg binary
+*.png binary
+*.zip binary
+*.dll binary

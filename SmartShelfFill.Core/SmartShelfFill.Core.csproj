@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SmartShelfFill.Core: the pure logic of the mod, WITHOUT Unity or game references.
+    This lets it run in plain .NET tests (SmartShelfFill.Tests) with fakes instead of the real game.
+
+    The mod (SmartShelfFill.csproj) compiles these source files in directly,
+    so users get a SINGLE DLL. This project file is only needed for the tests and CI.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>SmartShelfFill.Core</AssemblyName>
+    <RootNamespace>SmartShelfFill.Core</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+</Project>
