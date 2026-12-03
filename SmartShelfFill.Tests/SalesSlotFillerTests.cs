@@ -273,5 +273,40 @@ namespace SmartShelfFill.Tests
             Assert.Contains("4 item(s) from 1 box(es) put on the shelf", outcome.Summary);
             Assert.Contains("2 -> 6/6", outcome.Summary);
         }
+    
+        [Fact]
+        public void S16_ClosedBoxesInTheOpenCloseQueue_AreReleased_AndUsed()
+        {
+            // Regression 1.1.0 (in game): with hundreds of boxes in the game's open/close queue, closed boxes stayed
+            // locked for minutes and could not be opened. The lock is released with the game's own method.
+            var slot = FakeSlot.Sales(capacity: 16);
+            var first = FakeBox.Closed(distance: 1);
+            var second = FakeBox.Closed(distance: 2);
+            first.IsOpenCloseLocked = true;
+            second.IsOpenCloseLocked = true;
+
+            F6Outcome outcome = Make.Run(slot, first, second);
+
+            Assert.Equal(16, slot.Count);
+            Assert.Equal(1, first.ReleaseCalls);
+            Assert.Equal(1, second.ReleaseCalls);
+            Assert.Equal(1, first.OpenCalls);
+            Assert.False(outcome.Aborted);
+        }
+
+        [Fact]
+        public void S16_OpenBoxes_AreNeverReleased()
+        {
+            // An open box can be used as it is; its lock is none of our business.
+            var slot = FakeSlot.Sales(capacity: 4);
+            var open = FakeBox.Opened(items: 8);
+            open.IsOpenCloseLocked = true;
+
+            Make.Run(slot, open);
+
+            Assert.Equal(4, slot.Count);
+            Assert.Equal(0, open.ReleaseCalls);
+            Assert.Equal(0, open.OpenCalls);
+        }
     }
 }

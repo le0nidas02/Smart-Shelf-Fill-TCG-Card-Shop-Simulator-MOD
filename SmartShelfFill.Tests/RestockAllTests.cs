@@ -247,5 +247,26 @@ namespace SmartShelfFill.Tests
                 Assert.False(string.IsNullOrWhiteSpace(run.Outcome.PlayerMessage));
             }
         }
+    
+        [Fact]
+        public void AT10_BoxesInTheOpenCloseQueue_AreAllUsed()
+        {
+            // In game: only "one box worth" was restocked while many boxes waited in the game's open/close queue.
+            var slots = Enumerable.Range(0, 5).Select(i => FakeSlot.Sales(capacity: 8)).ToList();
+            var boxes = Enumerable.Range(0, 5).Select(i =>
+            {
+                FakeBox box = FakeBox.Closed(items: 8, distance: i + 1);
+                box.IsOpenCloseLocked = true;
+                return box;
+            }).ToList();
+
+            RestockAllRun run = NewRun(slots);
+            RunToEnd(run, boxes);
+
+            Assert.All(slots, slot => Assert.Equal(8, slot.Count));
+            Assert.Equal(40, run.Outcome.ItemsMoved);
+            Assert.Equal(0, run.Outcome.SlotsWithoutBoxes);
+            Assert.All(boxes, box => Assert.Equal(1, box.ReleaseCalls));
+        }
     }
 }

@@ -142,7 +142,12 @@ falls back to the enum name split into words. `GetItemData` uses `CSingleton<Inv
 
 ### Opening a box: `SetOpenCloseBox(bool isOpen, bool isPlayer)`
 
-- Ignored while `m_IsTogglingOpenClose` is set (reset later through `RestockManager`).
+- Ignored while `m_IsTogglingOpenClose` is set. Every call sets this lock and adds the box to
+  `RestockManager.m_PackageBoxDelayedResetOpenCloseList`. `RestockManager.Update` advances only the **first** entry's timer and
+  releases it after 0.85 s, so the queue releases **one box every 0.85 s for the whole shop**. With hundreds of entries a closed box
+  stays locked for minutes (observed in game with a pallet delivery mod and after large Restock all runs).
+  `IsTogglingOpenClose()` reads the lock; `ResetToggleOpenClose()` (public, also called by the queue and by
+  `ForceSetOpenCloseInstant`) clears it and refreshes the box visuals. The mod calls it before opening a locked, closed box (SPEC S16).
 - The **first** opening creates the item objects synchronously (`m_ItemCompartment.SpawnItem(...)`). Before that only the number
   exists. Never use `ForceSetOpenCloseInstant(true)` to open a box: it creates no items.
 - Only with `isPlayer == true` is `m_PreventWorkerTakeBox` set, so the mod always opens with `isPlayer: false`.

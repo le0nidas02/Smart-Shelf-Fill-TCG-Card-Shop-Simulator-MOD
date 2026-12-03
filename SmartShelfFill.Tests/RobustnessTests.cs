@@ -137,6 +137,7 @@ namespace SmartShelfFill.Tests
                 box.Availability = rng.Next(10) < 7 ? BoxAvailability.Free : (BoxAvailability)rng.Next(6);
                 box.InitialAvailability = box.Availability;
                 box.CannotOpen = rng.Next(20) == 0;
+                box.IsOpenCloseLocked = rng.Next(4) == 0; // waiting in the game's open/close queue (S16)
                 box.GameRejectsItems = rng.Next(20) == 0;
                 box.GameRejectsStoring = rng.Next(20) == 0;
                 boxes.Add(box);

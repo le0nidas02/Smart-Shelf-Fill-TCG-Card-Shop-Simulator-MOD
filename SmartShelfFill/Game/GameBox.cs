@@ -67,6 +67,11 @@ namespace SmartShelfFill.Game
             }
         }
 
+        public bool IsOpenCloseLocked => Box.IsTogglingOpenClose();
+
+        /// <summary>The same method the game's RestockManager calls when a box leaves the open/close queue.</summary>
+        public void ReleaseOpenCloseLock() => Box.ResetToggleOpenClose();
+
         /// <summary>Opens like a worker (isPlayer: false). The first opening creates the item objects.</summary>
         public void Open() => Box.SetOpenCloseBox(true, false);
 

@@ -81,6 +81,9 @@ namespace SmartShelfFill.Tests
 
         // Test switches for misbehaviour of the "game"
         public bool CannotOpen { get; set; }
+
+        /// <summary>Like the game's open/close lock: Open() is ignored until ReleaseOpenCloseLock() is called.</summary>
+        public bool IsOpenCloseLocked { get; set; }
         public bool GameRejectsItems { get; set; }
         public bool GameRejectsStoring { get; set; }
 
@@ -88,15 +91,22 @@ namespace SmartShelfFill.Tests
         public int OpenCalls { get; private set; }
         public int PutCalls { get; private set; }
         public int StoreCalls { get; private set; }
-        public int TotalCalls => OpenCalls + PutCalls + StoreCalls;
+        public int ReleaseCalls { get; private set; }
+        public int TotalCalls => OpenCalls + PutCalls + StoreCalls + ReleaseCalls;
 
         /// <summary>Availability before the test (Availability can change through StoreInto).</summary>
         public BoxAvailability InitialAvailability { get; set; } = BoxAvailability.Free;
 
+        public void ReleaseOpenCloseLock()
+        {
+            ReleaseCalls++;
+            IsOpenCloseLocked = false;
+        }
+
         public void Open()
         {
             OpenCalls++;
-            if (CannotOpen)
+            if (CannotOpen || IsOpenCloseLocked)
                 return;
 
             if (!IsOpen && !itemsSpawned)

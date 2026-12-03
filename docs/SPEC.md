@@ -48,6 +48,7 @@ The mod uses no Harmony patches.
 | S12 | When the key works | Only in normal walking mode: **not** with a box, item or card in the hands, with a menu, the phone, the ShopOS tablet or the F1 menu open, or while moving furniture. Never with `Enabled = false`. | Implemented |
 | S13 | Presentation | Through `DispenseItem`, so it looks like normal stocking. | Implemented |
 | S14 | Workers' boxes | Boxes a worker carries or is walking to are **never** touched; neither is the box in the player's hands. | Implemented |
+| S16 | Locked boxes | The game locks a box on every open or close and releases the locks through one global queue, **one box every 0.85 s**. With many boxes in the queue (for example after a large delivery or a big Restock all), closed boxes stay locked for minutes and cannot be opened. Before opening a closed, locked box, the mod releases its lock with the game's own method (`ResetToggleOpenClose`). Open boxes are never touched. | Implemented |
 | S15 | Partly used storage box | When milestone M5 takes a box from storage and the slot is full before the box is empty, the box goes back into its storage slot. | Planned |
 
 ---
@@ -171,6 +172,7 @@ Automated tests live in `SmartShelfFill.Tests`. The IDs below are used in test n
 | T16 | Products from content mods (in game) | Recognised and stocked correctly (L4). |
 | T17 | Settings page (in game) | The mod appears in the F1 menu and in the tablet as "Smart Shelf Fill"; changes apply immediately. |
 | T18 | `Enabled = false` | The keys do nothing; the log records the change. |
+| T19 | Closed boxes locked in the game's open/close queue (S16) | The lock is released and the boxes are used; open boxes are never released. |
 
 **Feature 2**
 
@@ -199,6 +201,7 @@ Automated tests live in `SmartShelfFill.Tests`. The IDs below are used in test n
 | AT7 | Key pressed again | Stops before the next slot. |
 | AT8 | Everything full | "Restock all: nothing to do." |
 | AT9 | Result | Player message and log summary are correct. |
+| AT10 | Many boxes locked in the open/close queue (S16) | All slots are filled. |
 
 **Feature 4**
 

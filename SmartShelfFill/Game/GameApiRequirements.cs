@@ -61,6 +61,7 @@ namespace SmartShelfFill.Game
             yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "DispenseItem", typeof(bool), typeof(ShelfCompartment));
             yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "SetOpenCloseBox", typeof(bool), typeof(bool));
             yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "ResetToggleOpenClose");
+            yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "IsTogglingOpenClose");
             yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "IsBoxOpened");
             yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "IsStoringIntoSlot");
             yield return ApiRequirement.Method(typeof(InteractablePackagingBox_Item), "IsValidObject");

@@ -15,6 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - Log messages, error reports and code documentation are now in English.
 
+### Fixed
+- Restock all (and sometimes the fill key) only used a few boxes when many closed boxes were lying around, for example
+  boxes stacked by a pallet delivery mod. The game releases its open/close lock for only one box every 0.85 seconds for the
+  whole shop, so closed boxes stayed locked for minutes. The mod now releases the lock of a closed box before opening it.
+
 ### Notes
 - The game saves when the day report opens, i.e. before the automatic restock. The restock is saved with the next regular
   save (opening the pause menu, returning to the main menu, or the next end of day). The mod deliberately never saves by itself.

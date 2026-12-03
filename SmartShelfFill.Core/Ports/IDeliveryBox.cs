@@ -52,6 +52,16 @@ namespace SmartShelfFill.Core
 
         Position3 Position { get; }
 
+        /// <summary>
+        /// The game's open/close lock (m_IsTogglingOpenClose). The game sets it on every open or close and releases it
+        /// through a global queue in RestockManager that handles only ONE box every 0.85 seconds. While it is set,
+        /// opening is ignored. With many boxes in the queue a closed box can stay locked for minutes (SPEC S16).
+        /// </summary>
+        bool IsOpenCloseLocked { get; }
+
+        /// <summary>Releases the open/close lock (in the game: ResetToggleOpenClose(), the method the queue itself calls).</summary>
+        void ReleaseOpenCloseLock();
+
         /// <summary>Opens the box like a worker does (in the game: SetOpenCloseBox(true, isPlayer: false)).</summary>
         void Open();
 

@@ -103,6 +103,14 @@ namespace SmartShelfFill.Core
             // Open like a worker (as non-player), so workers may keep using the box afterwards.
             if (!box.IsOpen)
             {
+                // SPEC S16: a closed box can wait minutes in the game's open/close queue; release its lock first.
+                if (box.IsOpenCloseLocked)
+                {
+                    box.ReleaseOpenCloseLock();
+                    outcome.GameCalls++;
+                    journal.Add("Box was waiting in the game's open/close queue -> lock released");
+                }
+
                 box.Open();
                 outcome.GameCalls++;
             }
